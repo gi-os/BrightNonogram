@@ -53,6 +53,7 @@ import com.thelightphone.sdk.InitialScreen
 import com.thelightphone.sdk.LightScreen
 import com.thelightphone.sdk.LightViewModel
 import com.thelightphone.sdk.SealedLightActivity
+import com.thelightphone.sdk.textentry.LightTextEditResult
 import com.thelightphone.sdk.ui.LightBarButton
 import com.thelightphone.sdk.ui.LightBottomBar
 import com.thelightphone.sdk.ui.LightIcons
@@ -62,6 +63,8 @@ import com.thelightphone.sdk.ui.LightTheme
 import com.thelightphone.sdk.ui.LightThemeController
 import com.thelightphone.sdk.ui.LightThemeTokens
 import com.thelightphone.sdk.ui.lightClickable
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
@@ -142,16 +145,19 @@ class HomeScreen(
         (wheelWanted() && wheel.dispatch(event)) || super.onKeyUp(keyCode, event)
 
     /**
-     * Push the text editor and play whatever comes back.
+     * Ask for a seed on Light's keyboard and play whatever comes back.
      *
-     * Text entry on LightOS is a screen of its own (see [SeedEditorScreen]), so
-     * this is the one navigation the tool does.
+     * The SDK opens the system keyboard where LightOS has one and its built-in one
+     * otherwise. Backing out of it plays nothing.
      */
     private fun promptForSeed() {
-        navigateTo(
-            screenFactory = { SeedEditorScreen(it, "") },
-            resultCallback = { typed -> if (typed != null) viewModel.playTypedSeed(typed) },
-        )
+        editText(title = "Seed", text = "") { result ->
+            // The SDK can hand this over while its own keyboard screen is still on top, so
+            // the seed is played one turn of the main loop later, once that screen is gone.
+            if (result is LightTextEditResult.Submitted) {
+                CoroutineScope(Dispatchers.Main).launch { viewModel.playTypedSeed(result.text) }
+            }
+        }
     }
 
     @Composable
