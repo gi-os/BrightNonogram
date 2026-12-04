@@ -151,7 +151,7 @@ class HomeScreen(
      * otherwise. Backing out of it plays nothing.
      */
     private fun promptForSeed() {
-        editText(title = "Seed", text = "") { result ->
+        editText(title = "Seed", text = "", autoCapitalize = false) { result ->
             // The SDK can hand this over while its own keyboard screen is still on top, so
             // the seed is played one turn of the main loop later, once that screen is gone.
             if (result is LightTextEditResult.Submitted) {
